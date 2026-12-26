@@ -224,6 +224,10 @@ export function Navigation() {
           <br />
           studio in India
         </a>
+        <p className="absolute top-full left-0 mt-2 flex items-center gap-2 text-xs font-medium tracking-tight text-white/80 sm:text-sm">
+          <span aria-hidden="true" className="size-1.5 bg-[#ff361d]" />
+          Still building the site. Enjoy the sneak peek!
+        </p>
         <a
           href="#contact"
           className="group ml-auto hidden min-h-12 items-center gap-2 text-base font-medium tracking-[-.035em] sm:mr-7 sm:flex"
