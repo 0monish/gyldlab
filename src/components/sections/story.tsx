@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useRef } from 'react';
+import Image from 'next/image';
 
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
@@ -37,7 +38,7 @@ export function Story({ children }: { children: ReactNode }) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
       let seen = false;
       try {
-        seen = sessionStorage.getItem('gyldlab-preview') === '1';
+        seen = sessionStorage.getItem('gyldlab-preview-mono') === '1';
       } catch {
         /* Storage may be disabled. */
       }
@@ -47,7 +48,7 @@ export function Story({ children }: { children: ReactNode }) {
           input.abort();
           intro.hidden = true;
           try {
-            sessionStorage.setItem('gyldlab-preview', '1');
+            sessionStorage.setItem('gyldlab-preview-mono', '1');
           } catch {
             /* The intro still works without storage. */
           }
@@ -60,58 +61,87 @@ export function Story({ children }: { children: ReactNode }) {
         if (reduced.matches) {
           sequence.to(intro, { opacity: 0, duration: 0.16 }, 1.9);
         } else {
+          // Assemble the mark, match the live canvas, then open from its centre.
+          const mark = page.querySelector<HTMLElement>('[data-nav-mark]')!;
+          const proof = intro.querySelector<HTMLElement>('[data-proof]')!;
+          const match = () => (mark.clientWidth * 0.85) / proof.clientWidth;
           sequence
+            .addLabel('assemble', 0)
             .from(
-              '[data-proof]',
-              { yPercent: 110, stagger: 0.035, duration: 0.55 },
-              0
-            )
-            .from('[data-note]', { opacity: 0, y: 8, duration: 0.32 }, 0.24)
-            .fromTo(
-              '[data-rule]',
-              { scaleX: 0 },
-              { scaleX: 1, duration: 1.52, ease: 'power2.inOut' },
-              0.15
-            )
-            .to('[data-note]', { opacity: 0, duration: 0.18 }, 1.78)
-            .to(
-              '[data-proof]',
+              '[data-slice]',
               {
-                yPercent: -112,
-                stagger: 0.022,
-                duration: 0.4,
-                ease: 'power3.in',
+                xPercent: (i: number) => (i === 1 ? 125 : -125),
+                duration: 0.72,
+                stagger: 0.085,
+                ease: 'power4.out',
               },
-              1.72
+              'assemble'
+            )
+            .from(
+              '[data-note]',
+              { opacity: 0, y: 8, duration: 0.35 },
+              'assemble+=.2'
             )
             .to(
-              intro,
+              proof,
+              { scale: 1.08, duration: 1.34, ease: 'power1.out' },
+              'assemble'
+            )
+            .addLabel('align', 1.34)
+            .to(
+              proof,
+              { scale: match, duration: 0.78, ease: 'power3.inOut' },
+              'align'
+            )
+            .to(
+              '[data-note]',
+              { opacity: 0, y: -8, duration: 0.24 },
+              'align+=.18'
+            )
+            .addLabel('expose', 1.92)
+            .fromTo(
+              '[data-nav-scene]',
+              { filter: 'grayscale(1)' },
+              { filter: 'grayscale(0)', duration: 0.95, clearProps: 'filter' },
+              'expose+=.17'
+            )
+            .to(
+              '[data-slice]',
               {
-                clipPath: 'polygon(0 0,100% 0,100% 0,0 0)',
-                duration: 0.7,
+                opacity: 0,
+                stagger: { each: 0.07, from: 'center' },
+                duration: 0.27,
+              },
+              'expose'
+            )
+            .to(
+              '[data-curtain]',
+              {
+                yPercent: (i: number) => (i ? 101 : -101),
+                duration: 0.8,
                 ease: 'power3.inOut',
               },
-              1.94
+              'expose'
             )
             .from(
               '[data-letter]',
               {
                 yPercent: 107,
-                stagger: 0.038,
-                duration: 0.65,
+                stagger: 0.035,
+                duration: 0.54,
                 clearProps: 'transform',
               },
-              2.1
+              'expose+=.4'
             )
             .from(
               '[data-intro]',
               {
                 opacity: 0,
                 y: 12,
-                duration: 0.5,
+                duration: 0.45,
                 clearProps: 'transform,opacity',
               },
-              2.21
+              'expose+=.52'
             );
         }
         const skip = () => {
@@ -305,35 +335,48 @@ export function Story({ children }: { children: ReactNode }) {
       <div
         hidden
         data-preloader
-        className="fixed inset-0 z-50 bg-[#ff361d] text-[#101010] [clip-path:polygon(0_0,100%_0,100%_100%,0_100%)]"
+        className="fixed inset-0 z-50 overflow-hidden text-white"
       >
-        <div className="flex h-full flex-col items-center justify-center gap-6">
+        <div
+          data-curtain
+          className="absolute inset-x-0 top-0 h-[50.1%] bg-black"
+        />
+        <div
+          data-curtain
+          className="absolute inset-x-0 bottom-0 h-[50.1%] bg-black"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 -translate-1/2"
+        >
           <div
-            aria-hidden="true"
-            className="flex overflow-hidden font-(family-name:--display) text-[min(28vw,32svh)] leading-[.98] tracking-[-.026em]"
+            data-proof
+            className="relative aspect-[1.595] w-[min(38vw,20svh)] overflow-hidden"
           >
-            {Array.from('GYLDLAB').map((letter, i) => (
-              <span
-                key={i}
-                data-proof
-                className={i === 4 ? 'mr-[.03em]' : undefined}
-              >
-                {letter}
-              </span>
+            {[
+              '[clip-path:inset(0_0_68.6%_0)]',
+              '[clip-path:inset(31.2%_0_36%_0)]',
+              '[clip-path:inset(63.8%_0_0_0)]',
+            ].map((mask) => (
+              <div key={mask} data-slice className={`absolute inset-0 ${mask}`}>
+                <Image
+                  src="/brand/GYLDLAB-B.svg"
+                  unoptimized
+                  loading="eager"
+                  alt=""
+                  fill
+                  className="object-contain brightness-0 invert"
+                />
+              </div>
             ))}
           </div>
-          <p
-            data-note
-            className="text-[clamp(.94rem,1.6vw,2rem)] font-bold tracking-[-.045em]"
-          >
-            Site in development. Enjoy the preview.
-          </p>
         </div>
-        <div
-          data-rule
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-black motion-reduce:hidden"
-        />
+        <p
+          data-note
+          className="absolute inset-x-0 bottom-[8svh] text-center text-[clamp(.9rem,1.2vw,1.35rem)] font-medium tracking-[-.025em]"
+        >
+          Site in development. Enjoy the preview.
+        </p>
       </div>
       {children}
     </div>
