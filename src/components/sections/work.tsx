@@ -83,7 +83,13 @@ function ProjectIndex({
             <span className="text-[clamp(1.45rem,3.6vw,6rem)] leading-none font-bold tracking-[-.055em] group-hover:translate-x-2 motion-safe:transition-transform">
               {p.name}
             </span>
-            <span className="ml-auto hidden text-base font-medium lg:block">
+            <span
+              className={
+                p.slug === 'keld'
+                  ? 'ml-auto text-right text-sm font-semibold lg:text-base'
+                  : 'ml-auto hidden text-base font-medium lg:block'
+              }
+            >
               {p.field}
             </span>
             <Arrow className="ml-auto size-5 shrink-0 group-hover:rotate-45 motion-safe:transition-transform lg:ml-0 lg:size-8" />

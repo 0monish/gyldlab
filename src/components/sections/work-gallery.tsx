@@ -219,6 +219,11 @@ export function Gallery({ open }: { open: (index: number) => void }) {
                 >
                   <span className="text-xs">{number(i)}</span>
                   {project.name}
+                  {project.slug === 'keld' && (
+                    <span className="self-center text-sm font-semibold tracking-tight">
+                      {project.field}
+                    </span>
+                  )}
                   <Arrow className="ml-auto size-5" />
                 </span>
               </span>
@@ -260,6 +265,11 @@ export function Gallery({ open }: { open: (index: number) => void }) {
                   className={`col-start-1 row-start-1 flex items-center justify-center gap-3 transition-transform duration-500 ease-[cubic-bezier(.22,.8,.22,1)] ${i === current ? 'translate-y-0' : i < current ? '-translate-y-[140%]' : 'translate-y-[140%]'}`}
                 >
                   {project.name}
+                  {project.slug === 'keld' && (
+                    <span className="self-center text-sm font-semibold tracking-tight">
+                      {project.field}
+                    </span>
+                  )}
                   <Arrow className="size-[.57em] transition-transform group-hover:rotate-45" />
                 </span>
               ))}

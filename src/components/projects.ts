@@ -1,5 +1,14 @@
 export const projects = [
   {
+    slug: 'keld',
+    detail:
+      'KELD is GYLDLAB’s flagship product, an open-source desktop framework for JavaScript and TypeScript.',
+    name: 'KELD',
+    field: 'GYLDLAB’s flagship product',
+    url: 'https://keld.gyldlab.com/',
+    tech: ['Next.js', 'React', 'Three.js', 'TypeScript'],
+  },
+  {
     slug: 'crazy',
     detail: 'Product filters and bundles for a beauty storefront.',
     name: 'Crazy Collection',
@@ -54,14 +63,6 @@ export const projects = [
     field: 'Family office',
     url: 'https://growthsphereventures.com/',
     tech: ['Next.js', 'Three.js', 'GSAP', 'Motion'],
-  },
-  {
-    slug: 'keld',
-    detail: 'A WebGL launch site for our open-source desktop framework.',
-    name: 'KELD',
-    field: 'Open-source desktop framework',
-    url: 'https://keld.gyldlab.com/',
-    tech: ['Next.js', 'React', 'Three.js', 'TypeScript'],
   },
 ] as const;
 export type Project = (typeof projects)[number];

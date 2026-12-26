@@ -33,24 +33,106 @@ export function Story({ children }: { children: ReactNode }) {
           })
         );
       }
-      const media = gsap.matchMedia();
-      media.add('(prefers-reduced-motion: no-preference)', () => {
-        if (!location.hash && window.scrollY < 10) {
-          gsap
-            .timeline({
-              defaults: { ease: 'power3.out', clearProps: 'transform,opacity' },
-            })
-            .from('[data-letter]', {
-              yPercent: 107,
-              stagger: 0.038,
-              duration: 0.76,
-            })
+      const intro = page.querySelector<HTMLElement>('[data-preloader]')!;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let seen = false;
+      try {
+        seen = sessionStorage.getItem('gyldlab-preview') === '1';
+      } catch {
+        /* Storage may be disabled. */
+      }
+      const input = new AbortController();
+      if (!landing && window.scrollY < 10 && !seen) {
+        const finish = () => {
+          input.abort();
+          intro.hidden = true;
+          try {
+            sessionStorage.setItem('gyldlab-preview', '1');
+          } catch {
+            /* The intro still works without storage. */
+          }
+        };
+        intro.hidden = false;
+        const sequence = gsap.timeline({
+          onComplete: finish,
+          defaults: { ease: 'power3.out' },
+        });
+        if (reduced.matches) {
+          sequence.to(intro, { opacity: 0, duration: 0.16 }, 1.9);
+        } else {
+          sequence
+            .from(
+              '[data-proof]',
+              { yPercent: 110, stagger: 0.035, duration: 0.55 },
+              0
+            )
+            .from('[data-note]', { opacity: 0, y: 8, duration: 0.32 }, 0.24)
+            .fromTo(
+              '[data-rule]',
+              { scaleX: 0 },
+              { scaleX: 1, duration: 1.52, ease: 'power2.inOut' },
+              0.15
+            )
+            .to('[data-note]', { opacity: 0, duration: 0.18 }, 1.78)
+            .to(
+              '[data-proof]',
+              {
+                yPercent: -112,
+                stagger: 0.022,
+                duration: 0.4,
+                ease: 'power3.in',
+              },
+              1.72
+            )
+            .to(
+              intro,
+              {
+                clipPath: 'polygon(0 0,100% 0,100% 0,0 0)',
+                duration: 0.7,
+                ease: 'power3.inOut',
+              },
+              1.94
+            )
+            .from(
+              '[data-letter]',
+              {
+                yPercent: 107,
+                stagger: 0.038,
+                duration: 0.65,
+                clearProps: 'transform',
+              },
+              2.1
+            )
             .from(
               '[data-intro]',
-              { opacity: 0, y: 12, stagger: 0.085, duration: 0.62 },
-              0.14
+              {
+                opacity: 0,
+                y: 12,
+                duration: 0.5,
+                clearProps: 'transform,opacity',
+              },
+              2.21
             );
         }
+        const skip = () => {
+          sequence.progress(1);
+        };
+        for (const event of [
+          'wheel',
+          'scroll',
+          'pointerdown',
+          'keydown',
+          'hashchange',
+        ]) {
+          window.addEventListener(event, skip, {
+            signal: input.signal,
+            passive: true,
+          });
+        }
+        reduced.addEventListener('change', skip, { signal: input.signal });
+      }
+      const media = gsap.matchMedia();
+      media.add('(prefers-reduced-motion: no-preference)', () => {
         const opening = page.querySelector<HTMLElement>('[data-window]')!;
         const handoff = gsap.timeline({
           scrollTrigger: {
@@ -211,6 +293,8 @@ export function Story({ children }: { children: ReactNode }) {
       });
       return () => {
         stopped = true;
+        input.abort();
+        intro.hidden = true;
         media.revert();
       };
     },
@@ -218,6 +302,39 @@ export function Story({ children }: { children: ReactNode }) {
   );
   return (
     <div ref={root} className="overflow-x-clip">
+      <div
+        hidden
+        data-preloader
+        className="fixed inset-0 z-50 bg-[#ff361d] text-[#101010] [clip-path:polygon(0_0,100%_0,100%_100%,0_100%)]"
+      >
+        <div className="flex h-full flex-col items-center justify-center gap-6">
+          <div
+            aria-hidden="true"
+            className="flex overflow-hidden font-(family-name:--display) text-[min(28vw,32svh)] leading-[.98] tracking-[-.026em]"
+          >
+            {Array.from('GYLDLAB').map((letter, i) => (
+              <span
+                key={i}
+                data-proof
+                className={i === 4 ? 'mr-[.03em]' : undefined}
+              >
+                {letter}
+              </span>
+            ))}
+          </div>
+          <p
+            data-note
+            className="text-[clamp(.94rem,1.6vw,2rem)] font-bold tracking-[-.045em]"
+          >
+            Site in development. Enjoy the preview.
+          </p>
+        </div>
+        <div
+          data-rule
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-black motion-reduce:hidden"
+        />
+      </div>
       {children}
     </div>
   );

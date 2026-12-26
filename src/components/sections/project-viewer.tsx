@@ -96,7 +96,11 @@ export function ProjectViewer({
             target="_blank"
             rel="noreferrer"
           >
-            {project.slug === 'loqal' ? 'Visit brand site' : 'Visit website'}{' '}
+            {project.slug === 'keld'
+              ? 'Explore KELD'
+              : project.slug === 'loqal'
+                ? 'Visit brand site'
+                : 'Visit website'}{' '}
             <Arrow className="size-4 transition-transform group-hover:-translate-y-1" />
           </a>
           <button
@@ -116,7 +120,9 @@ export function ProjectViewer({
         </p>
         <DeviceStage project={project} view={view} select={showView} />
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 py-2 text-sm font-semibold md:text-base">
-          <span className="max-sm:sr-only">Technology</span>
+          <span className="max-sm:sr-only">
+            {project.slug === 'keld' ? 'Website technology' : 'Technology'}
+          </span>
           <ul className="flex flex-wrap gap-x-5 gap-y-3">
             {project.tech.map((tool) => (
               <li key={tool} data-tool className="flex items-center gap-2">
