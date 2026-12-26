@@ -157,21 +157,27 @@ export function Contact() {
             data-contact-links
             className="mt-7 flex flex-wrap items-center justify-between gap-6 border-t-2 pt-5 md:mt-[4vw]"
           >
-            <div className="flex items-baseline gap-4">
-              <a
-                className="text-[clamp(1.5rem,2.8vw,4.5rem)] font-bold tracking-[-.055em] hover:underline"
-                href={`mailto:${email}`}
-              >
-                {email}
-              </a>
-              <button
-                type="button"
-                onClick={copy}
-                aria-live="polite"
-                className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4"
-              >
-                {message}
-              </button>
+            <div>
+              <div className="flex items-baseline gap-4">
+                <a
+                  className="text-[clamp(1.5rem,2.8vw,4.5rem)] font-bold tracking-[-.055em] hover:underline"
+                  href={`mailto:${email}`}
+                >
+                  {email}
+                </a>
+                <button
+                  type="button"
+                  onClick={copy}
+                  aria-live="polite"
+                  className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4"
+                >
+                  {message}
+                </button>
+              </div>
+              <p className="flex items-center gap-2 text-xs font-medium tracking-tight sm:text-sm">
+                <span aria-hidden="true" className="size-1.5 bg-current" />
+                Still building the site. Enjoy the sneak peek!
+              </p>
             </div>
             <nav
               className="flex flex-wrap gap-x-5 text-base font-semibold tracking-tight"
