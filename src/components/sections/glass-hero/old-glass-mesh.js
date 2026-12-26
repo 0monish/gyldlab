@@ -46,7 +46,8 @@ float edge(vec2 local){
   return (dot(rg,vec2(127.5,.498046875))-64.)/217.5;
 }
 uniform float time, ior, thickness, roughness, transmission, attenuationDistance;
-uniform vec2 pointer;
+uniform vec2 pointer, contact, resolution;
+uniform float proximity, pressure;
 uniform float studioTime, frameRatio, travel;
 ${lightStudy}
 uniform vec3 tint, attenuationColor;
@@ -72,7 +73,15 @@ void main(){
   vec2 plane=vec2(p.x,-p.y);
   vec2 uv=plane/frameRatio;
   vec2 offset=(N.xy*.64 + T.xy*.28)/frameRatio;
-  vec3 transmitted=studioLight(uv+offset,studioTime,pointer,travel);
+  // Track light in screen space, so the point of contact stays under
+  // the finger even while the model turns. Only mesh fragments refract.
+  vec2 delta=(gl_FragCoord.xy-contact*resolution)/resolution.y;
+  float radius=length(delta);
+  float lens=proximity*exp(-dot(delta,delta)*12.);
+  float front=edge(localFace);
+  float bevel=1.-smoothstep(.0,.096,front);
+  vec2 bend=delta*lens*(.28+.76*pressure)*(1.+bevel);
+  vec3 transmitted=studioLight(uv+offset+bend,studioTime,pointer,travel);
   float sweep=p.x-.76*p.y+drift+R.x*.7;
   float warmth=smoothstep(-.48,.68,sweep);
   vec3 color=transmitted*extinction*tint*.77+vec3(.055,.056,.057);
@@ -108,9 +117,7 @@ void main(){
   color+=light*(sheen*(1.+3.*rim)+.28*rim*stripe(sweep-.19,.057));
   // The rear edge shifts as light travels through the glass. Sample
   // the front and exit contours independently to resolve the inner rim.
-  float front=edge(localFace);
   float rear=edge(localFace+thickness*vec2(T.x,-T.y)*.78);
-  float bevel=1.-smoothstep(.0,.096,front);
   float band=stripe(rear-.032,.046);
   float bounce=.5+.5*cos(localFace.x*4.8+localFace.y*3.9+drift*4.);
   color*=1.-.52*bevel-.36*band;
@@ -119,6 +126,11 @@ void main(){
   color+=vec3(1.,.58,.32)*stripe(rear-.065,.009)*(.12+.38*bounce);
   color+=spec*stripe(rear-.021,.009)*(.13+.42*(1.-bounce));
   color += transmitted * (.55*band+.86*bevel);
+  // A narrow highlight follows the silhouette; a wider pool travels
+  // across the face and relaxes when pressure is released.
+  float catchLight=lens*(.48+.65*pressure);
+  color+=vec3(.93,.97,1.)*catchLight*(.19+bevel+band*.38+fresnel);
+  color+=vec3(.82,.91,1.)*pressure*lens*stripe(radius-.16,.037)*.48;
   // Compress only the top of the dynamic range so small details in the
   // white facets stay visible on a white background. Colors are display RGB.
   vec3 over=max(color-.77,vec3(0.));
@@ -147,6 +159,13 @@ export function mount(canvas, clock) {
     elapsed = 0,
     travel = 0,
     frameHeight = 0;
+  const contact = new Vector2(0.5, 0.5);
+  const destination = contact.clone();
+  let inside = false,
+    held = null,
+    pressure = 0,
+    velocity = 0,
+    proximity = 0;
   const frameWidth = 4.4;
   const controller = new AbortController();
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -179,7 +198,22 @@ export function mount(canvas, clock) {
       const scroll = Math.min(1, Math.max(0, window.scrollY / innerHeight));
       travel += (scroll - travel) * follow;
       elapsed += dt;
+      contact.lerp(destination, 1 - Math.exp(-dt * 21));
+      proximity +=
+        ((inside || held !== null ? 1 : 0) - proximity) *
+        (1 - Math.exp(-dt * 12));
+      // Short substeps keep the return spring stable on slower screens.
+      for (let remaining = dt; remaining > 0; remaining -= 0.008) {
+        const step = Math.min(0.008, remaining);
+        velocity +=
+          ((Number(held !== null) - pressure) * 380 - 27 * velocity) * step;
+        pressure += velocity * step;
+      }
     }
+    if (reduce.matches) pressure = velocity = proximity = 0;
+    uniforms.pressure.value = pressure;
+    uniforms.proximity.value = proximity;
+    world.scale.setScalar(1 - 0.046 * pressure);
     uniforms.time.value = elapsed;
     uniforms.studioTime.value = clock();
     uniforms.travel.value = travel;
@@ -214,6 +248,7 @@ export function mount(canvas, clock) {
       Math.sqrt(1300000 / (w * h))
     );
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false);
+    uniforms.resolution.value.set(canvas.width, canvas.height);
     camera.aspect = w / h;
     const screenRatio =
       (Math.min(innerWidth, innerHeight) / w) *
@@ -235,8 +270,43 @@ export function mount(canvas, clock) {
   function reset() {
     target.set(0, 0);
   }
-  function releaseTouch(e) {
-    if (e.pointerType === 'touch') reset();
+  function track(e) {
+    if (
+      paused ||
+      reduce.matches ||
+      !visible ||
+      (held !== null && held !== e.pointerId)
+    )
+      return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = 1 - (e.clientY - rect.top) / rect.height;
+    inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+    destination.set(x, y);
+    if (proximity < 0.05 || e.type === 'pointerdown') contact.copy(destination);
+  }
+  function press(e) {
+    if (!e.isPrimary || e.button !== 0 || paused || reduce.matches) return;
+    track(e);
+    held = e.pointerId;
+    velocity = 8;
+    canvas.setPointerCapture(e.pointerId);
+  }
+  function leave() {
+    inside = false;
+  }
+  function release(e) {
+    if (e.pointerId !== held) return;
+    held = null;
+    if (e.pointerType === 'touch' || e.type === 'pointercancel') {
+      leave();
+      reset();
+    }
+  }
+  function blur() {
+    held = null;
+    leave();
+    reset();
   }
   function onLost(e) {
     e.preventDefault();
@@ -265,9 +335,13 @@ export function mount(canvas, clock) {
     resizeObserver.disconnect();
     intersection.disconnect();
     window.removeEventListener('pointermove', move);
-    canvas.removeEventListener('pointerdown', move);
-    window.removeEventListener('pointerup', releaseTouch);
-    window.removeEventListener('pointercancel', releaseTouch);
+    canvas.removeEventListener('pointerdown', press);
+    canvas.removeEventListener('pointermove', track);
+    canvas.removeEventListener('pointerleave', leave);
+    canvas.removeEventListener('lostpointercapture', release);
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+    window.removeEventListener('blur', blur);
     document.documentElement.removeEventListener('pointerleave', reset);
     document.removeEventListener('visibilitychange', schedule);
     reduce.removeEventListener('change', schedule);
@@ -323,6 +397,10 @@ export function mount(canvas, clock) {
         travel: { value: 0 },
         time: { value: 0 },
         pointer: { value: pointer },
+        resolution: { value: new Vector2() },
+        contact: { value: contact },
+        proximity: { value: 0 },
+        pressure: { value: 0 },
         ior: { value: glass.ior || 1.5 },
         thickness: { value: (glass.thickness || size.z) * scale },
         roughness: { value: glass.roughness ?? 0.052 },
@@ -349,9 +427,13 @@ export function mount(canvas, clock) {
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestore);
     window.addEventListener('pointermove', move, { passive: true });
-    canvas.addEventListener('pointerdown', move, { passive: true });
-    window.addEventListener('pointerup', releaseTouch);
-    window.addEventListener('pointercancel', releaseTouch);
+    canvas.addEventListener('pointerdown', press);
+    canvas.addEventListener('pointermove', track);
+    canvas.addEventListener('pointerleave', leave);
+    canvas.addEventListener('lostpointercapture', release);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', blur);
     document.documentElement.addEventListener('pointerleave', reset);
     document.addEventListener('visibilitychange', schedule);
     reduce.addEventListener('change', schedule);
@@ -393,6 +475,7 @@ export function mount(canvas, clock) {
   };
   cleanup.setPaused = (value) => {
     paused = Boolean(value);
+    if (paused) blur();
     last = 0;
     fallback?.setPaused?.(paused);
     schedule();
