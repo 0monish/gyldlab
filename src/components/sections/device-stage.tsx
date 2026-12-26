@@ -1,5 +1,7 @@
 'use client';
 
+import { GlassSelector } from '@/components/liquid-controls';
+
 import { useRef } from 'react';
 import Image from 'next/image';
 
@@ -118,22 +120,13 @@ export function DeviceStage({
         >
           {project.name}
         </h2>
-        <div
-          role="group"
-          aria-label="Screen size"
-          className="flex w-full justify-between gap-1 text-sm font-semibold tracking-tight sm:text-base lg:w-[min(39vw,38rem)]"
-        >
-          {(['All', ...devices] as const).map((name) => (
-            <button
-              type="button"
-              key={name}
-              aria-pressed={view === name}
-              onClick={() => focus(name)}
-              className="min-h-11 cursor-pointer text-black/60 hover:text-black aria-pressed:text-black aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-[6px]"
-            >
-              {name}
-            </button>
-          ))}
+        <div className="w-full lg:w-[min(42vw,38rem)]">
+          <GlassSelector
+            label="Screen size"
+            choices={['All', ...devices] as const}
+            value={view}
+            select={focus}
+          />
         </div>
       </div>
       <div className="flex flex-1 items-center justify-center">

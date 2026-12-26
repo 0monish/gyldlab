@@ -1,5 +1,7 @@
 'use client';
 
+import { GlassSelector } from '@/components/liquid-controls';
+
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -168,7 +170,7 @@ export function Work() {
   }, []);
   useGSAP(
     () => {
-      ScrollTrigger.refresh();
+      const refresh = requestAnimationFrame(() => ScrollTrigger.refresh());
       let frame: number | undefined;
       // A layout refresh can interrupt the browser's initial anchor scroll
       // when switching between the technology list and the taller gallery.
@@ -201,6 +203,7 @@ export function Work() {
         });
       }
       return () => {
+        cancelAnimationFrame(refresh);
         if (frame !== undefined) cancelAnimationFrame(frame);
       };
     },
@@ -275,7 +278,7 @@ export function Work() {
       </h2>
       <div
         data-gallery-head
-        className="sticky top-0 z-30 mb-5 flex h-[60px] items-center gap-5 bg-[#f7f6f2]"
+        className="sticky top-0 z-30 mb-5 flex h-[60px] items-center gap-5 bg-[#f7f6f2] max-sm:gap-0"
       >
         <div className="relative h-[2px] grow bg-black/15" aria-hidden="true">
           <span
@@ -283,23 +286,13 @@ export function Work() {
             className="absolute inset-0 origin-left bg-[#ff361d]"
           />
         </div>
-        <div
-          role="group"
-          aria-label="Browse work"
-          className="flex items-center gap-5 text-[clamp(.91rem,1.22vw,1.6rem)] font-bold tracking-tight sm:gap-8"
-        >
-          {modes.map((item) => (
-            <button
-              type="button"
-              key={item}
-              className="group relative min-h-11 cursor-pointer text-black/65 transition-colors hover:text-black aria-pressed:text-black"
-              aria-pressed={item === mode}
-              onClick={() => changeMode(item)}
-            >
-              {item}
-              <span className="absolute inset-x-0 bottom-1 h-0.5 origin-left scale-x-0 bg-black transition-transform duration-300 group-hover:scale-x-100 group-aria-pressed:scale-x-100 motion-reduce:transition-none" />
-            </button>
-          ))}
+        <div className="w-[min(100%,22rem)] shrink-0">
+          <GlassSelector
+            label="Browse work"
+            choices={modes}
+            value={mode}
+            select={changeMode}
+          />
         </div>
       </div>
       <div data-gallery-body>

@@ -1,5 +1,7 @@
 'use client';
 
+import { GlassSurface } from '@/components/liquid-controls';
+
 import { type MouseEvent, useRef } from 'react';
 
 import { Arrow, arrowMotion, gutter, links } from '@/components/identity';
@@ -25,7 +27,7 @@ const destinations = [...links, ['Contact', '#contact']];
 const wordmark =
   'text-[clamp(1.32rem,2.2vw,3rem)] leading-none font-[850] tracking-[-.075em]';
 const toggle =
-  'group inline-flex min-h-12 cursor-pointer items-center gap-3 text-base font-bold tracking-[-.04em] sm:gap-4 sm:text-lg';
+  'group relative isolate inline-flex min-h-12 cursor-pointer items-center rounded-full px-4 gap-2 text-base font-bold tracking-[-.04em] sm:gap-4 sm:text-lg';
 
 // Both ends of the cut arrive together. The centre leads while moving and
 // flattens exactly at rest, even when the playhead reverses halfway.
@@ -240,6 +242,7 @@ export function Navigation() {
           aria-controls="site-navigation"
           aria-expanded="false"
         >
+          <GlassSurface />
           Menu
           <svg
             viewBox="0 0 36 24"
@@ -304,6 +307,7 @@ export function Navigation() {
               className={`${toggle} pointer-events-auto`}
               onClick={() => closeMenu()}
             >
+              <GlassSurface />
               Close
               <svg
                 data-cross

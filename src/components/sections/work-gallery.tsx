@@ -1,5 +1,7 @@
 'use client';
 
+import { GlassSurface } from '@/components/liquid-controls';
+
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -240,9 +242,10 @@ export function Gallery({ open }: { open: (index: number) => void }) {
               onClick={() => step(-1)}
               aria-disabled={current === 0}
               aria-label="Previous website"
-              className="grid size-12 cursor-pointer place-items-center transition-colors hover:bg-black hover:text-white aria-disabled:pointer-events-none aria-disabled:opacity-20"
+              className="relative isolate grid size-12 cursor-pointer place-items-center rounded-full transition-colors hover:bg-black hover:text-white aria-disabled:pointer-events-none aria-disabled:opacity-20"
             >
-              <Arrow className="size-8 -rotate-135" />
+              <GlassSurface />
+              <Arrow className="size-6 -rotate-135" />
             </button>
             <div className="flex gap-1 font-bold tracking-tight tabular-nums">
               <span className="text-[#d62a14]">{number(current)}</span> /{' '}
@@ -280,9 +283,10 @@ export function Gallery({ open }: { open: (index: number) => void }) {
             onClick={() => step(1)}
             aria-disabled={current === last}
             aria-label="Next website"
-            className="grid size-12 cursor-pointer place-items-center transition-colors hover:bg-black hover:text-white aria-disabled:pointer-events-none aria-disabled:opacity-20"
+            className="relative isolate grid size-12 cursor-pointer place-items-center rounded-full transition-colors hover:bg-black hover:text-white aria-disabled:pointer-events-none aria-disabled:opacity-20"
           >
-            <Arrow className="size-8 rotate-45" />
+            <GlassSurface />
+            <Arrow className="size-6 rotate-45" />
           </button>
         </div>
       </div>

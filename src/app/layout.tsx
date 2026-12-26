@@ -17,6 +17,8 @@ const anton = localFont({
   adjustFontFallback: false,
 });
 export const metadata: Metadata = {
+  metadataBase: new URL('https://gyldlab.com'),
+  twitter: { card: 'summary_large_image' },
   title: 'GYLDLAB — Design & engineering studio',
   description:
     'GYLDLAB is a design and engineering studio in India. We build websites, digital products, voice workflows and open-source software.',

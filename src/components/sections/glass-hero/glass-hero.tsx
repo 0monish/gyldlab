@@ -1,5 +1,7 @@
 'use client';
 
+import { GlassSurface } from '@/components/liquid-controls';
+
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -120,8 +122,9 @@ export function GlassHero() {
             type="button"
             onClick={toggleMotion}
             aria-label={paused ? 'Play motion' : 'Pause motion'}
-            className="invisible grid size-11 cursor-pointer place-items-center rounded-full border border-white/35 transition-colors group-has-[canvas[data-rendered=true]]/hero:visible hover:border-white motion-reduce:hidden"
+            className="invisible relative isolate grid size-11 cursor-pointer place-items-center rounded-full transition-colors group-has-[canvas[data-rendered=true]]/hero:visible hover:border-white motion-reduce:hidden"
           >
+            <GlassSurface />
             <svg
               aria-hidden="true"
               viewBox="0 0 16 16"
